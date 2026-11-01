@@ -78,6 +78,20 @@
     margin-top: 8px; font-size: 12px; color: var(--muted); line-height: 1.6;
   }
   .section-title { font-size: 13px; color: var(--muted); margin: 24px 0 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .wifi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .big-card { border-width: 2px; padding: 22px; }
+  .big-card .label { font-size: 15px; color: var(--text); font-weight: 600; }
+  .big-card .value { font-size: 64px; line-height: 1.1; }
+  .big-card .unit { font-size: 18px; }
+  .big-card.wifi-hr { border-color: #f687b3; } .big-card.wifi-hr .value { color: #f687b3; }
+  .big-card.wifi-br { border-color: #63b3ed; } .big-card.wifi-br .value { color: #63b3ed; }
+  .qbadge { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .qbadge.hi { background: #1c4532; color: #9ae6b4; } .qbadge.mid { background: #3c3010; color: #f6e05e; } .qbadge.lo { background: #3b1a1a; color: #feb2b2; }
+  .stage-big { font-size: 56px; font-weight: 800; line-height: 1.1; }
+  .stage-row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-end; }
+  .stage-mins { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .stage-mins b { color: var(--text); font-size: 18px; }
+  #hypno { height: 150px; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -111,10 +125,22 @@
     <div class="card">
       <div class="label">심박수</div>
       <div><span class="value" id="hr">-</span><span class="unit">bpm</span></div>
+      <div class="label" style="margin-top:4px">보정 <span id="hr-cal">-</span> bpm <span style="opacity:.6">(밴드 7밤 기준 -13 보정, 오차 약 ±9 · 변화 추적 안 됨)</span></div>
+      <div class="label" style="margin-top:4px">수면 심박 추정 <b id="hr-est" style="color:var(--accent);font-size:15px">-</b> bpm <span style="opacity:.6">(시간+수면단계 모델, 오차 약 ±4 · 밤사이 변화 상관 +0.37 · 측정 중에만)</span></div>
     </div>
     <div class="card">
       <div class="label">호흡수</div>
       <div><span class="value" id="br">-</span><span class="unit">회/분</span></div>
+    </div>
+    <div class="card">
+      <div class="label">밴드 심박수 (샤오미)</div>
+      <div><span class="value" id="band-hr">-</span><span class="unit">bpm</span></div>
+      <div class="note" id="band-status"></div>
+    </div>
+    <div class="card">
+      <div class="label">차이 (mmWave - 밴드)</div>
+      <div><span class="value" id="hr-diff">-</span><span class="unit">bpm</span></div>
+      <div class="note" id="hr-diff-note"></div>
     </div>
     <div class="card">
       <div class="label">거리</div>
@@ -123,6 +149,26 @@
     <div class="card">
       <div class="label">재실 여부</div>
       <div class="value" id="presence">-</div>
+    </div>
+  </div>
+
+  <div class="section-title">WiFi CSI 생체신호 (실험값)</div>
+  <div class="wifi-grid">
+    <div class="card big-card wifi-hr">
+      <div class="label">WiFi 심박수</div>
+      <div><span class="value" id="wifi-hr">-</span><span class="unit">bpm</span></div>
+      <span class="qbadge lo" id="wifi-hr-q">-</span>
+    </div>
+    <div class="card big-card wifi-br">
+      <div class="label">WiFi 호흡수</div>
+      <div><span class="value" id="wifi-br">-</span><span class="unit">회/분</span></div>
+      <span class="qbadge lo" id="wifi-br-q">-</span>
+    </div>
+    <div class="card big-card">
+      <div class="label">WiFi 움직임 · 신호</div>
+      <div><span class="value" id="wifi-pres">-</span><span class="unit" id="wifi-motion"></span></div>
+      <div class="note" id="wifi-vitals"></div>
+      <div class="note" id="wifi-status"></div>
     </div>
   </div>
 
@@ -153,14 +199,29 @@
     </div>
   </div>
 
-  <div class="section-title">수면단계 추정 (참고용)</div>
+  <div class="section-title">수면단계 (레이더 + WiFi 통합, 실시간)</div>
   <div class="card sleep-card">
-    <div class="label">현재 추정 단계</div>
-    <div class="stage-name" id="sleep-stage">-</div>
-    <div class="note" id="sleep-prob"></div>
+    <div class="stage-row">
+      <div>
+        <div class="label">현재 단계</div>
+        <div class="stage-big" id="live-stage">-</div>
+      </div>
+      <div>
+        <div class="label">WiFi 뒤척임</div>
+        <div class="stage-name" id="live-moving">-</div>
+      </div>
+      <div>
+        <div class="label">입면 시각(추정)</div>
+        <div class="stage-name" id="live-onset">-</div>
+      </div>
+    </div>
+    <div class="stage-mins" id="live-mins"></div>
+    <canvas id="hypno"></canvas>
+    <div class="note" id="live-status"></div>
     <div class="caveat">
-      ⚠ 이 모델은 검증 정확도 34.5%로 낮습니다. 심박수/호흡수만으로 EEG 없이 수면단계(N1 특히)를
-      세밀하게 맞히는 건 학계에서도 어려운 문제로 알려져 있습니다 — 참고 지표로만 보세요.
+      ⚠ 3단계 모델 v1(레이더 내장값 + 원본 위상, 밴드 기준 한 밤 빼기 κ≈0.23). 1분마다 그 밤 전체로 다시 계산해서 밤 초반 값은 흔들립니다.
+      WiFi 움직임이 그 밤 평소의 1.5배를 넘으면 뒤척임으로 보고 Deep/REM 대신 Light로 둡니다(임계값은 아직 밴드로 검증 전).
+      최종 값은 아침에 밤 전체로 다시 계산합니다.
     </div>
   </div>
 
@@ -170,6 +231,7 @@
     <div class="legend">
       <span><span class="swatch" style="background:#4fd1c5"></span>심박수</span>
       <span><span class="swatch" style="background:#f6ad55"></span>호흡수</span>
+      <span><span class="swatch" style="background:#b794f4"></span>밴드 심박수</span>
     </div>
   </div>
 
@@ -231,7 +293,8 @@ function drawChart(history) {
 
   const hrVals = history.map(p => p.heart_rate);
   const brVals = history.map(p => p.breath_rate);
-  const allVals = hrVals.concat(brVals).filter(v => v !== null && v > 0);
+  const bandVals = history.map(p => p.band_hr);
+  const allVals = hrVals.concat(brVals, bandVals).filter(v => v !== null && v > 0);
   if (!allVals.length) return;
   const minV = Math.min(...allVals) - 5;
   const maxV = Math.max(...allVals) + 5;
@@ -256,6 +319,29 @@ function drawChart(history) {
 
   drawLine(hrVals, '#4fd1c5');
   drawLine(brVals, '#f6ad55');
+  drawLine(bandVals.map(v => (v && v > 0) ? v : null), '#b794f4');
+}
+
+function drawHypno(h, colors) {
+  const c = document.getElementById('hypno'), g = c.getContext('2d');
+  const r = c.getBoundingClientRect();
+  c.width = r.width * dpr; c.height = r.height * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, r.width, r.height);
+  if (h.length < 2) return;
+  const rows = {'이탈': 0, '입면 전': 0, '입면 직후': 1, 'Light': 1, 'REM': 2, 'Deep': 3};
+  const names = ['깸/이탈', 'Light', 'REM', 'Deep'];
+  const left = 52, w = r.width - left, rh = (r.height - 18) / 4;
+  g.font = '11px sans-serif'; g.fillStyle = '#7d8b99';
+  names.forEach((n, i) => g.fillText(n, 0, rh * i + rh / 2 + 4));
+  const bw = w / h.length;
+  h.forEach(([t, st], i) => {
+    g.fillStyle = colors[st] || '#4a5568';
+    g.fillRect(left + i * bw, rh * (rows[st] ?? 0) + 2, Math.max(bw, 1), rh - 4);
+  });
+  const fmt = t => new Date(t * 1000).toTimeString().slice(0, 5);
+  g.fillStyle = '#7d8b99';
+  g.fillText(fmt(h[0][0]), left, r.height - 2);
+  g.fillText(fmt(h[h.length - 1][0]), r.width - 34, r.height - 2);
 }
 
 async function poll() {
@@ -268,7 +354,34 @@ async function poll() {
     document.getElementById('updated-at').textContent = data.updated_at ? ('· 마지막 업데이트 ' + data.updated_at) : '';
 
     document.getElementById('hr').textContent = data.heart_rate ?? '-';
+    document.getElementById('hr-cal').textContent = data.heart_rate_cal ?? '-';
+    document.getElementById('hr-est').textContent = data.hr_est ?? '-';
     document.getElementById('br').textContent = data.breath_rate ?? '-';
+    document.getElementById('band-hr').textContent = data.band_hr ?? '-';
+    document.getElementById('wifi-pres').textContent = data.wifi_motion == null ? '-' : data.wifi_motion;
+    document.getElementById('wifi-motion').textContent = data.wifi_motion == null ? '' : ' 움직임';
+    const qb = (id, v) => {
+      const el = document.getElementById(id);
+      if (v == null) { el.textContent = '계산 중'; el.className = 'qbadge lo'; return; }
+      const lv = v >= 4 ? ['hi', '신뢰 높음'] : v >= 3 ? ['mid', '신뢰 보통'] : ['lo', '신뢰 낮음'];
+      el.textContent = lv[1] + ' · 선명도 ' + v; el.className = 'qbadge ' + lv[0];
+    };
+    document.getElementById('wifi-hr').textContent = data.wifi_hr != null ? Math.round(data.wifi_hr) : '-';
+    document.getElementById('wifi-br').textContent = data.wifi_br ?? '-';
+    qb('wifi-hr-q', data.wifi_hr_q);
+    qb('wifi-br-q', data.wifi_br_q);
+    document.getElementById('wifi-vitals').textContent = data.wifi_rssi != null ? '신호 ' + data.wifi_rssi + 'dBm' : '';
+    document.getElementById('wifi-status').textContent = (data.wifi_status || '') + (data.wifi_rate != null ? ' · CSI ' + data.wifi_rate + '/s' : '') + (data.wifi_updated_at ? ' · ' + data.wifi_updated_at : '');
+    document.getElementById('band-status').textContent = (data.band_status || '') + (data.band_updated_at ? ' · ' + data.band_updated_at : '');
+    const diffEl = document.getElementById('hr-diff');
+    if (data.band_hr && data.heart_rate && data.heart_rate > 0) {
+      const d = data.heart_rate - data.band_hr;
+      diffEl.textContent = (d > 0 ? '+' : '') + d.toFixed(0);
+      document.getElementById('hr-diff-note').textContent = '밴드는 참고 기준(정답 아님)';
+    } else {
+      diffEl.textContent = '-';
+      document.getElementById('hr-diff-note').textContent = data.band_hr ? 'mmWave 값 없음(0)' : '';
+    }
     document.getElementById('dist').textContent = data.distance_cm ?? '-';
     document.getElementById('presence').textContent = data.presence ? '있음' : '없음';
 
@@ -279,9 +392,19 @@ async function poll() {
     document.getElementById('apnea-prob').textContent = (data.apnea_prob !== null && data.apnea_prob !== undefined)
       ? (data.apnea_prob * 100).toFixed(1) + '%' : '1분 대기 중...';
 
-    document.getElementById('sleep-stage').textContent = data.sleep_stage ?? '-';
-    document.getElementById('sleep-prob').textContent = data.sleep_stage_prob
-      ? ('모델 확신도 ' + (data.sleep_stage_prob * 100).toFixed(1) + '%') : '';
+    const ST_COLOR = {'Deep': '#5a67d8', 'Light': '#63b3ed', 'REM': '#f6ad55', '입면 전': '#4a5568', '입면 직후': '#4a5568', '이탈': '#e53e3e'};
+    const ls = document.getElementById('live-stage');
+    ls.textContent = data.live_stage ?? '-';
+    ls.style.color = ST_COLOR[data.live_stage] || 'var(--accent)';
+    document.getElementById('live-moving').textContent = data.live_stage == null ? '-' :
+      (!data.live_stage_wifi_used ? 'WiFi 기록 부족' : (data.live_stage_moving ? '움직임 있음' : '조용함')) +
+      (data.live_stage_wifi_motion != null ? ' (' + data.live_stage_wifi_motion + ')' : '');
+    document.getElementById('live-onset').textContent = data.live_stage_onset ?? '-';
+    const mins = data.live_stage_minutes || {};
+    document.getElementById('live-mins').innerHTML = ['Deep', 'Light', 'REM', '입면 전', '이탈']
+      .filter(k => mins[k] != null).map(k => k + ' <b>' + mins[k] + '</b>분').join(' · ');
+    document.getElementById('live-status').textContent = data.live_stage_status || '';
+    drawHypno(data.live_hypno || [], ST_COLOR);
 
     const alertCard = document.getElementById('alert-card');
     const alertLabel = document.getElementById('alert-label');

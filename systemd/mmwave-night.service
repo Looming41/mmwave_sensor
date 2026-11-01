@@ -1,0 +1,18 @@
+[Unit]
+Description=Overnight mmWave measurement and recovery
+After=default.target
+ConditionPathExists=%h/mmwave-elderly-care/monitor/night_session.json
+
+[Service]
+Type=simple
+WorkingDirectory=%h/mmwave-elderly-care
+ExecStart=/usr/bin/systemd-inhibit --what=sleep:idle --mode=block --why=mmWave-night-measurement /usr/bin/python3 -u scripts/night_supervisor.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+KillMode=mixed
+StandardOutput=append:%h/mmwave-elderly-care/monitor/night_service.log
+StandardError=append:%h/mmwave-elderly-care/monitor/night_service.log
+
+[Install]
+WantedBy=default.target
