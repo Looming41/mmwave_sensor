@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import fit_three_stage as T  # noqa: E402
 import fit_stage_to_band as f  # noqa: E402
 import rem_phase_features as R  # noqa: E402
+import stage_opt_lib as SL  # noqa: E402
 from analyze_night_vs_band import EPOCH  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -30,6 +31,42 @@ NIGHT_MIN = 480  # 밤 경과 비율(frac)을 계산할 때 가정하는 밤 길
 ONSET_JUMP, ONSET_W, ONSET_FR = 1, 6, 0.7
 _bundle = None
 _hr = None
+_v2 = None
+V2_PATH = os.path.join(ROOT, "models", "sensor_stage_v2.joblib")
+W2S_PY = os.path.expanduser("~/venvs/w2s/bin/python")
+
+
+def w2s_probs(session, t0, n, ph):
+    """wav2sleep 호흡 파형 확률 [n,4](하위 프로세스, 실패하면 None). ph: 이미 읽은 위상 로그."""
+    import subprocess
+    out = os.path.join(ROOT, "data", "own", session, "w2s_live.npy")
+    tb = os.path.join(ROOT, "data", "own", session, "w2s_breath.npy")
+    try:
+        np.save(tb, np.vstack([ph.t_pc.values, ph.breath_phase.values]))
+        subprocess.run([W2S_PY, os.path.join(os.path.dirname(__file__), "w2s_live.py"), str(t0), str(n), out, tb],
+                       check=True, capture_output=True, timeout=50)
+        p = np.load(out)
+        return p if len(p) == n else None
+    except Exception:
+        return None
+
+
+def v2_stage(session, ep, F, ph):
+    """v2(지문 지움 로지스틱 + 워치 전이 + wav2sleep) 점수와 0/1/2 예측. 모델 없으면 None."""
+    global _v2
+    if _v2 is None:
+        if not os.path.exists(V2_PATH):
+            return None
+        _v2 = joblib.load(V2_PATH)
+    import eval_radar_wifi_fusion as FU
+    import fit_stage_v2 as S2
+    X = pd.concat([SL.big_features(ep).add_prefix("B_"), T.phase_block(F)], axis=1).reset_index(drop=True)
+    mot = F["mv_p95"].values if "mv_p95" in F else np.full(len(ep), np.nan)
+    mot = np.where(np.isnan(mot), ep.dstd.values, mot)
+    hr = np.where(ep.hr.values > 0, ep.hr.values, np.nan)
+    pw = w2s_probs(session, float(ep.t.values[0]), len(ep), ph)
+    sd, sr = S2.scores(_v2, X, mot, hr, pw)
+    return FU.assign(sd, sr), sd, sr, pw is not None
 
 
 def hr_estimate(min_since, p_deep, p_rem):
@@ -96,9 +133,17 @@ def stage_session(session, t_end=None):
                              "pres": np.r_[pre.pres.values, ep.pres.values], "wifi_motion": np.nan, "moving": False})
     ep["min_since"] = (ep.t - ep.t.iloc[0]) / 60
     ep["frac"] = (ep.min_since / max(NIGHT_MIN, ep.min_since.iloc[-1])).clip(0, 1)
-    F = R.feats_at(ep.t.values, _phase(ep.t.iloc[0]))
+    PHL = _phase(ep.t.iloc[0])
+    F = R.feats_at(ep.t.values, PHL)
     pred, pdp, prem = T.predict_three(_bundle, ep, F)
-    out = pd.DataFrame({"t": ep.t.values, "stage": f.INV[pred], "p_deep": pdp, "p_rem": prem,
+    model_tag = "v1"
+    try:
+        r2 = v2_stage(session, ep, F, PHL)
+        if r2 is not None:
+            pred, model_tag = r2[0], ("v2+w2s" if r2[3] else "v2")
+    except Exception:
+        pass  # v2 실패 시 v1 유지
+    out = pd.DataFrame({"t": ep.t.values, "stage": f.INV[pred], "p_deep": pdp, "p_rem": prem, "model": model_tag,
                         "pres": ep.pres.values, "wifi_motion": np.nan, "moving": False,
                         "hr_est": hr_estimate(ep.min_since.values, pdp, prem)})
     w = wifi_epochs(ep.t.iloc[0] - EPOCH, ep.t.iloc[-1])

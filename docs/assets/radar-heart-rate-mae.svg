@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
+  <title id="title">공개 레이더 데이터 심박 추정 평균 절대 오차 비교</title>
+  <desc id="desc">M0 단일 강도 최대 bin 기준선 MAE 15.09 BPM, M4 학습형 회귀 10.93 BPM, M5 학습형 회귀와 피크 결합 10.97 BPM.</desc>
+  <rect width="1000" height="420" fill="#ffffff"/>
+  <text x="34" y="38" font-family="sans-serif" font-size="24" font-weight="700" fill="#172033">공개 60GHz 레이더 심박 추정 · MAE</text>
+  <text x="34" y="65" font-family="sans-serif" font-size="14" fill="#475569">110명 · 440개 녹화 · ECG 참조 · 참가자 그룹 5-fold 검증</text>
+  <g font-family="sans-serif" font-size="15" fill="#334155">
+    <text x="34" y="132">M0 · 단일 bin FFT 피크</text>
+    <text x="34" y="207">M4 · 특징 기반 GBR</text>
+    <text x="34" y="282">M5 · GBR + 피크 예측</text>
+  </g>
+  <g fill="#e2e8f0">
+    <rect x="300" y="108" width="620" height="39" rx="5"/>
+    <rect x="300" y="183" width="620" height="39" rx="5"/>
+    <rect x="300" y="258" width="620" height="39" rx="5"/>
+  </g>
+  <g>
+    <rect x="300" y="108" width="554.0" height="39" rx="5" fill="#64748b"/>
+    <rect x="300" y="183" width="401.1" height="39" rx="5" fill="#0f766e"/>
+    <rect x="300" y="258" width="402.6" height="39" rx="5" fill="#14b8a6"/>
+  </g>
+  <g font-family="sans-serif" font-size="15" font-weight="700" fill="#172033">
+    <text x="862" y="134">15.09 BPM</text><text x="709" y="209">10.93 BPM</text><text x="711" y="284">10.97 BPM</text>
+  </g>
+  <line x1="300" y1="326" x2="920" y2="326" stroke="#64748b"/>
+  <g font-family="sans-serif" font-size="12" fill="#475569" text-anchor="middle">
+    <text x="300" y="348">0</text><text x="424" y="348">4</text><text x="548" y="348">8</text>
+    <text x="672" y="348">12</text><text x="796" y="348">16</text><text x="920" y="348">20 BPM</text>
+  </g>
+  <text x="34" y="390" font-family="sans-serif" font-size="12" fill="#64748b">※ 해당 공개 데이터·ECG 비교 결과이며 자체 MR60BHA2 실측 정확도를 의미하지 않습니다.</text>
+</svg>

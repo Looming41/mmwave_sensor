@@ -52,7 +52,7 @@ def main():
     ap.add_argument("--session", required=True)
     ap.add_argument("--start")
     ap.add_argument("--end")
-    ap.add_argument("--mode", choices=["three", "deep", "gbm"], default="three",
+    ap.add_argument("--mode", choices=["three", "fit", "deep", "gbm"], default="three",
                     help="three: Light/Deep/REM 3단계 v1(기본, 원본 위상 로그 필요, 3밤 한 밤씩 빼기 κ≈0.23), "
                          "deep: 깊은 수면 검출기 v3(REM은 Light로), gbm: 이전 76특징 모델(κ≈0.1)")
     ap.add_argument("--no-wifi", dest="wifi", action="store_false", help="레이더가 놓친 구간의 WiFi 대체(융합A) 끄기")
@@ -60,6 +60,33 @@ def main():
     ap.add_argument("--model", default=os.path.join(ROOT, "models", "sensor_stage_band_matched.joblib"))
     a = ap.parse_args()
     ep, st = table_from_mm(a.session, a.start, a.end)
+    if a.mode == "fit":
+        # 밴드 적합 부스팅(fit_stage_gbm_fit.py): B + P + W 전부. 결과는 stage_pred_fit.csv (기본 three 결과와 따로 저장)
+        import eval_radar_wifi_fusion as FU
+        import fit_three_stage as T
+        import rem_phase_features as R
+        import stage_opt_lib as L
+        import wifi_stage_features as W
+        b = joblib.load(os.path.join(ROOT, "models", "sensor_stage_fit_gbm_v1.joblib"))
+        B = L.big_features(ep).add_prefix("B_").reset_index(drop=True)
+        Pb = T.phase_block(R.feats_at(ep.t.values, R.load_phase())).reset_index(drop=True)
+        WF = W.cached(a.session)
+        Wb = FU.wifi_block(WF).reset_index(drop=True) if len(WF) == len(ep) else pd.DataFrame(0.5, index=range(len(ep)), columns=b["w_cols"])
+        X = pd.concat([B, Pb, Wb], axis=1).reindex(columns=b["cols"]).fillna(0.5)
+        pdp = b["deep"].predict_proba(X)[:, 1]
+        prem = pd.Series(b["rem"].predict_proba(X)[:, 1]).rolling(b["rem_smooth"], min_periods=1, center=True).mean().values
+        pred = FU.assign(FU.rank(pdp), FU.rank(prem))
+        out = pd.DataFrame({"t": ep.t, "stage_pred": f.INV[pred], "p_deep": pdp.round(3), "p_rem": prem.round(3)})
+        path = os.path.join(ROOT, "data", "own", a.session, "stage_pred_fit.csv")
+        out.to_csv(path, index=False)
+        if not a.start:
+            y = ep.stage.map(f.LAB)
+            ok = y.notna().values
+            yy = y[ok].astype(int).values
+            print(f"[적합 부스팅] 밴드와 비교: 정확도 {accuracy_score(yy, pred[ok]):.3f} | κ {cohen_kappa_score(yy, pred[ok]):+.3f} | "
+                  f"Deep 대 나머지 κ {cohen_kappa_score(yy == 1, pred[ok] == 1):+.3f} | REM 대 나머지 κ {cohen_kappa_score(yy == 2, pred[ok] == 2):+.3f}")
+        print(f"저장: {path}")
+        return
     if a.mode == "three":
         import fit_three_stage as T
         import rem_phase_features as R
