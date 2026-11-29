@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+  <title id="title">공개 수면 데이터 4단계 분류 Cohen's kappa</title>
+  <desc id="desc">기준 0.461, A0 0.448, B1 0초 0.463, B1 90초 0.475, 최종 0초 0.470, 최종 90초 0.481, C1 90초 0.471의 가로 막대그래프.</desc>
+  <rect width="1000" height="510" fill="#ffffff"/>
+  <text x="34" y="38" font-family="sans-serif" font-size="24" font-weight="700" fill="#172033">공개 수면 데이터 · 4단계 Cohen's κ</text>
+  <text x="34" y="65" font-family="sans-serif" font-size="14" fill="#475569">검증 데이터 1,551밤 · 점선 기준선 κ=0.461 · 같은 데이터셋 검증 결과</text>
+  <g font-family="sans-serif" font-size="14" fill="#334155">
+    <text x="34" y="120">기존 기준</text>
+    <text x="34" y="169">A0 · 과거 문맥</text>
+    <text x="34" y="218">B1 · 밤 정규화 · 0초</text>
+    <text x="34" y="267">B1 · 밤 정규화 · 90초</text>
+    <text x="34" y="316">FINAL · 0초</text>
+    <text x="34" y="365">FINAL · 90초</text>
+    <text x="34" y="414">C1 · 대형 BiGRU · 90초</text>
+  </g>
+  <g fill="#e2e8f0">
+    <rect x="300" y="99" width="620" height="30" rx="4"/>
+    <rect x="300" y="148" width="620" height="30" rx="4"/>
+    <rect x="300" y="197" width="620" height="30" rx="4"/>
+    <rect x="300" y="246" width="620" height="30" rx="4"/>
+    <rect x="300" y="295" width="620" height="30" rx="4"/>
+    <rect x="300" y="344" width="620" height="30" rx="4"/>
+    <rect x="300" y="393" width="620" height="30" rx="4"/>
+  </g>
+  <g>
+    <rect x="300" y="99" width="378.2" height="30" rx="4" fill="#64748b"/>
+    <rect x="300" y="148" width="297.6" height="30" rx="4" fill="#94a3b8"/>
+    <rect x="300" y="197" width="390.6" height="30" rx="4" fill="#3b82f6"/>
+    <rect x="300" y="246" width="465.0" height="30" rx="4" fill="#2563eb"/>
+    <rect x="300" y="295" width="434.0" height="30" rx="4" fill="#0f766e"/>
+    <rect x="300" y="344" width="502.2" height="30" rx="4" fill="#0f766e"/>
+    <rect x="300" y="393" width="446.8" height="30" rx="4" fill="#60a5fa"/>
+  </g>
+  <line x1="672.2" y1="88" x2="672.2" y2="438" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="678" y="453" font-family="sans-serif" font-size="12" fill="#b91c1c">기준 κ 0.461</text>
+  <g font-family="sans-serif" font-size="14" font-weight="700" fill="#172033">
+    <text x="686" y="120">0.461</text>
+    <text x="605" y="169">0.448</text>
+    <text x="699" y="218">0.463</text>
+    <text x="773" y="267">0.475</text>
+    <text x="742" y="316">0.470</text>
+    <text x="810" y="365">0.481</text>
+    <text x="755" y="414">0.471</text>
+  </g>
+  <line x1="300" y1="454" x2="920" y2="454" stroke="#64748b"/>
+  <g font-family="sans-serif" font-size="12" fill="#475569" text-anchor="middle">
+    <text x="300" y="475">0.40</text><text x="424" y="475">0.42</text><text x="548" y="475">0.44</text>
+    <text x="672" y="475">0.46</text><text x="796" y="475">0.48</text><text x="920" y="475">0.50</text>
+  </g>
+  <text x="34" y="500" font-family="sans-serif" font-size="12" fill="#64748b">※ FINAL 90초는 미래 3 epoch 문맥을 허용한 지연 평가이며, 실시간 무지연 성능이 아닙니다.</text>
+</svg>

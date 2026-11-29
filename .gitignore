@@ -6,3 +6,8 @@ webapp/app.log
 __pycache__/
 *.pyc
 .DS_Store
+
+# 개인 측정값이 들어간 결과물·로그 (공개 저장소에 올리지 않음)
+reports/
+monitor/*
+!monitor/*.sh
